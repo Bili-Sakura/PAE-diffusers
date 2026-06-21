@@ -41,13 +41,17 @@ PYTHONPATH=src python3 scripts/convert_pae_to_diffusers.py \
 Output layout:
 
 ```text
+README.md
 model_index.json
+pipeline.py
 scheduler/scheduler_config.json
 transformer/config.json
 transformer/diffusion_pytorch_model.safetensors
-vae/config.json
-vae/diffusion_pytorch_model.safetensors
+vae/config.json                         # if --pae-checkpoint is provided
+vae/diffusion_pytorch_model.safetensors  # if --pae-checkpoint is provided
 ```
+
+The scheduler folder is intentionally minimal and only needs `scheduler_config.json`.
 
 ## Sample images
 
@@ -66,12 +70,26 @@ PYTHONPATH=src python3 scripts/sample_pae.py \
 ## Python API
 
 ```python
-import torch
-from diffusers import PAEPipeline, LightningDiT2DModel, PAEFlowMatchScheduler, PAEAutoencoder
+from pathlib import Path
 
-pipe = PAEPipeline.from_pretrained("path/to/converted-pipeline", torch_dtype=torch.bfloat16)
-pipe.to("cuda")
-images = pipe(class_labels=[207], num_inference_steps=250, guidance_scale=2.5).images
+import torch
+from diffusers import DiffusionPipeline
+
+model_dir = Path("path/to/pae-dit-xl-diffusers/variant-name")
+pipe = DiffusionPipeline.from_pretrained(
+    str(model_dir),
+    local_files_only=True,
+    custom_pipeline=str(model_dir / "pipeline.py"),
+    trust_remote_code=True,
+    torch_dtype=torch.bfloat16,
+)
+pipe = pipe.to("cuda")
+
+generator = torch.Generator(device="cuda").manual_seed(33)
+images = pipe(class_labels=[207], num_inference_steps=250, guidance_scale=2.5, generator=generator).images
+
+# Hub model ids follow the UserID/RepoID style, for example:
+# pipe = DiffusionPipeline.from_pretrained("your-user/pae-dit-xl-diffusers", trust_remote_code=True)
 ```
 
 ## Upstreaming
