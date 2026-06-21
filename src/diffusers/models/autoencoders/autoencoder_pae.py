@@ -12,25 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from typing import Optional, Tuple
-
-import torch
-import torch.nn as nn
-from transformers import AutoConfig, AutoImageProcessor
-
-try:
-    from diffusers.configuration_utils import ConfigMixin, register_to_config
-    from diffusers.models.modeling_utils import ModelMixin
-except Exception:  # pragma: no cover
-    class ConfigMixin:
-        config_name = "config.json"
-
-    class ModelMixin(nn.Module):
-        pass
-
-    def register_to_config(init):
-        return init
-
 """
 PAE (Prior-Aligned Autoencoder) core module.
 
@@ -38,17 +19,20 @@ by Zhengrong Yue
 from SJTU
 """
 
-import torch
-import torch.nn as nn
-from transformers import AutoConfig, AutoImageProcessor
-from typing import Optional, Tuple
 from math import sqrt
-import torch.distributed as dist
-from timm.models.vision_transformer import Attention
+from typing import Optional, Tuple
 
+import torch
+import torch.distributed as dist
+import torch.nn as nn
+from timm.models.vision_transformer import Attention
+from transformers import AutoConfig, AutoImageProcessor
+
+from ..._upstream import ConfigMixin, ModelMixin, register_to_config
+
+from ..layers.rmsnorm import RMSNorm
 from .decoders.decoder import GeneralDecoder
 from .encoders import ARCHS, DeltaEncoder
-from ..layers.rmsnorm import RMSNorm
 
 
 class PAEAutoencoder(ModelMixin, ConfigMixin):

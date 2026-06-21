@@ -17,6 +17,7 @@ import pytest
 torch = pytest.importorskip("torch")
 
 from diffusers.models.transformers import LightningDiT2DModel
+from diffusers.pipelines.pae.pipeline_pae import PAEPipeline
 from diffusers.schedulers import PAEFlowMatchScheduler
 
 
@@ -44,3 +45,46 @@ def test_scheduler_ode_step():
     velocity = torch.full_like(sample, 2.0)
     output = scheduler.step(velocity, torch.tensor([1.0]), sample, torch.tensor([0.75]))
     assert torch.allclose(output.prev_sample, torch.full_like(sample, 0.5))
+
+
+def test_pipeline_check_inputs():
+    transformer = LightningDiT2DModel(
+        input_size=16,
+        patch_size=1,
+        in_channels=32,
+        hidden_size=64,
+        depth=2,
+        num_heads=4,
+        num_classes=10,
+    )
+    scheduler = PAEFlowMatchScheduler(mode="ode")
+    pipe = PAEPipeline(transformer=transformer, scheduler=scheduler, vae=None)
+
+    with pytest.raises(ValueError, match="divisible"):
+        pipe.check_inputs([1], height=255, width=256)
+
+    pipe.check_inputs([1], height=256, width=256)
+
+
+def test_pipeline_prepare_latents_shape():
+    transformer = LightningDiT2DModel(
+        input_size=16,
+        patch_size=1,
+        in_channels=32,
+        hidden_size=64,
+        depth=2,
+        num_heads=4,
+        num_classes=10,
+    )
+    scheduler = PAEFlowMatchScheduler(mode="ode")
+    pipe = PAEPipeline(transformer=transformer, scheduler=scheduler, vae=None)
+
+    latents = pipe.prepare_latents(
+        batch_size=2,
+        num_channels=32,
+        height=256,
+        width=256,
+        dtype=torch.float32,
+        device=torch.device("cpu"),
+    )
+    assert latents.shape == (2, 32, 16, 16)

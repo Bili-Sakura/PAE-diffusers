@@ -12,8 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from .models import PAEAutoencoder, LightningDiT2DModel, LightningDiT2DModelOutput
-from .pipelines import PAEPipeline, PAEPipelineOutput
+from .models import LightningDiT2DModel, LightningDiT2DModelOutput, PAEAutoencoder
+from .pipelines import PAEPipeline
 from .schedulers import PAEFlowMatchScheduler, PAEFlowMatchSchedulerOutput
 
 __all__ = [
@@ -21,7 +21,6 @@ __all__ = [
     "LightningDiT2DModel",
     "LightningDiT2DModelOutput",
     "PAEPipeline",
-    "PAEPipelineOutput",
     "PAEFlowMatchScheduler",
     "PAEFlowMatchSchedulerOutput",
 ]

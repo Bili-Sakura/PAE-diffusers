@@ -78,27 +78,11 @@ def write_transformer() -> None:
 
     header = '''
 from dataclasses import dataclass
-from typing import Optional, Tuple, Union
 
 import torch
-
-try:
-    from diffusers.configuration_utils import ConfigMixin, register_to_config
-    from diffusers.models.modeling_utils import ModelMixin
-    from diffusers.utils import BaseOutput
-except Exception:  # pragma: no cover
-    class BaseOutput(dict):
-        def __post_init__(self):
-            self.update(self.__dict__)
-
-    class ConfigMixin:
-        config_name = "config.json"
-
-    class ModelMixin(torch.nn.Module):
-        pass
-
-    def register_to_config(init):
-        return init
+from diffusers.configuration_utils import ConfigMixin, register_to_config
+from diffusers.models.modeling_utils import ModelMixin
+from diffusers.utils import BaseOutput
 
 
 @dataclass
@@ -136,20 +120,9 @@ from typing import Optional, Tuple
 
 import torch
 import torch.nn as nn
+from diffusers.configuration_utils import ConfigMixin, register_to_config
+from diffusers.models.modeling_utils import ModelMixin
 from transformers import AutoConfig, AutoImageProcessor
-
-try:
-    from diffusers.configuration_utils import ConfigMixin, register_to_config
-    from diffusers.models.modeling_utils import ModelMixin
-except Exception:  # pragma: no cover
-    class ConfigMixin:
-        config_name = "config.json"
-
-    class ModelMixin(nn.Module):
-        pass
-
-    def register_to_config(init):
-        return init
 
 '''
     w(SRC / "models/autoencoders/autoencoder_pae.py", header + text)
@@ -175,44 +148,8 @@ def write_scheduler() -> None:
 
 
 def write_pipeline() -> None:
-    nit_path = NIT / "pipelines/nit/pipeline_nit.py"
-    if not nit_path.exists():
-        nit_path = Path("/tmp/NiT-diffusers/src/diffusers/pipelines/nit/pipeline_nit.py")
-    text = nit_path.read_text(encoding="utf-8")
-    text = text.replace("NiTPipeline", "PAEPipeline")
-    text = text.replace("NiTPipelineOutput", "PAEPipelineOutput")
-    text = text.replace("Native-resolution Image Synthesis", "Prior-Aligned Autoencoder (PAE)")
-    text = text.replace("transformer", "transformer")
-    text = text.replace("vae", "vae")
-    text = text.replace(
-        '    model_cpu_offload_seq = "transformer->vae"',
-        '    model_cpu_offload_seq = "transformer->vae"\n    _optional_components = ["vae"]',
-    )
-    # Replace NiT-specific latent prep with fixed-grid PAE latents
-    prep = '''
-    def _prepare_latents(
-        self,
-        batch_size: int,
-        num_channels: int,
-        height: int,
-        width: int,
-        downsample_ratio: int,
-        dtype: torch.dtype,
-        device: torch.device,
-        generator: Optional[torch.Generator] = None,
-    ) -> torch.Tensor:
-        latent_height = height // downsample_ratio
-        latent_width = width // downsample_ratio
-        shape = (batch_size, num_channels, latent_height, latent_width)
-        return torch.randn(shape, generator=generator, device=device, dtype=dtype)
-'''
-    text = re.sub(
-        r"    def _prepare_latents\([\s\S]*?return latents\n",
-        prep,
-        text,
-        count=1,
-    )
-    w(SRC / "pipelines/pae/pipeline_pae.py", text)
+    """Pipeline is maintained in src/diffusers/pipelines/pae/pipeline_pae.py (DiT-style guideline)."""
+    return
 
 
 def write_inits() -> None:
@@ -238,16 +175,16 @@ def write_inits() -> None:
     )
     w(
         SRC / "pipelines/pae/__init__.py",
-        "from .pipeline_pae import PAEPipeline, PAEPipelineOutput\n\n__all__ = ['PAEPipeline', 'PAEPipelineOutput']\n",
+        "from .pipeline_pae import PAEPipeline\n\n__all__ = ['PAEPipeline']\n",
     )
     w(
         SRC / "pipelines/__init__.py",
-        "from .pae import PAEPipeline, PAEPipelineOutput\n\n__all__ = ['PAEPipeline', 'PAEPipelineOutput']\n",
+        "from .pae import PAEPipeline\n\n__all__ = ['PAEPipeline']\n",
     )
     w(
         SRC / "__init__.py",
         """from .models import PAEAutoencoder, LightningDiT2DModel, LightningDiT2DModelOutput
-from .pipelines import PAEPipeline, PAEPipelineOutput
+from .pipelines import PAEPipeline
 from .schedulers import PAEFlowMatchScheduler, PAEFlowMatchSchedulerOutput
 
 __all__ = [
@@ -255,7 +192,6 @@ __all__ = [
     "LightningDiT2DModel",
     "LightningDiT2DModelOutput",
     "PAEPipeline",
-    "PAEPipelineOutput",
     "PAEFlowMatchScheduler",
     "PAEFlowMatchSchedulerOutput",
 ]

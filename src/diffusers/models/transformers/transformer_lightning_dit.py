@@ -12,48 +12,28 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import math
+import os
 from dataclasses import dataclass
-from typing import Optional, Tuple, Union
 
+import numpy as np
 import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from timm.models.vision_transformer import Mlp, PatchEmbed
+from torch.utils.checkpoint import checkpoint
 
-try:
-    from diffusers.configuration_utils import ConfigMixin, register_to_config
-    from diffusers.models.modeling_utils import ModelMixin
-    from diffusers.utils import BaseOutput
-except Exception:  # pragma: no cover
-    class BaseOutput(dict):
-        def __post_init__(self):
-            self.update(self.__dict__)
+from ..._upstream import BaseOutput, ConfigMixin, ModelMixin, register_to_config
 
-    class ConfigMixin:
-        config_name = "config.json"
-
-    class ModelMixin(torch.nn.Module):
-        pass
-
-    def register_to_config(init):
-        return init
+from ..layers.pos_embed import VisionRotaryEmbeddingFast
+from ..layers.rmsnorm import RMSNorm
+from ..layers.swiglu_ffn import SwiGLUFFN
 
 
 @dataclass
 class LightningDiT2DModelOutput(BaseOutput):
     sample: torch.FloatTensor
 
-
-import os
-import math
-import numpy as np
-
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
-from torch.utils.checkpoint import checkpoint
-
-from timm.models.vision_transformer import PatchEmbed, Mlp
-from ..layers.swiglu_ffn import SwiGLUFFN 
-from ..layers.pos_embed import VisionRotaryEmbeddingFast
-from ..layers.rmsnorm import RMSNorm
 def modulate(x, shift, scale):
     if shift is None:
         return x * (1 + scale.unsqueeze(1))
@@ -445,8 +425,8 @@ class LightningDiT2DModel(ModelMixin, ConfigMixin):
     def forward(
         self,
         hidden_states: torch.Tensor,
-        timestep: Optional[torch.LongTensor] = None,
-        class_labels: Optional[torch.LongTensor] = None,
+        timestep: torch.LongTensor | None = None,
+        class_labels: torch.LongTensor | None = None,
         return_dict: bool = True,
     ):
         x = hidden_states
