@@ -75,6 +75,40 @@ def _save_weights(output_dir: Path, state_dict: Dict[str, torch.Tensor], safe_se
         torch.save(state_dict, output_dir / "diffusion_pytorch_model.bin")
 
 
+def _copy_pipeline_file(output_dir: Path) -> None:
+    pipeline_source = Path(__file__).resolve().parents[1] / "src/diffusers/pipelines/pae/pipeline_pae.py"
+    if not pipeline_source.exists():
+        raise FileNotFoundError(f"Could not find PAE pipeline source at {pipeline_source}.")
+    shutil.copyfile(pipeline_source, output_dir / "pipeline.py")
+
+
+def _write_model_readme(output_dir: Path) -> None:
+    readme = """# PAE Diffusers model
+
+This directory contains a Diffusers-compatible PAE + LightningDiT custom pipeline.
+
+```python
+from pathlib import Path
+
+import torch
+from diffusers import DiffusionPipeline
+
+model_dir = Path("/path/to/pae-dit-xl-diffusers/variant-name")
+pipe = DiffusionPipeline.from_pretrained(
+    str(model_dir),
+    local_files_only=True,
+    custom_pipeline=str(model_dir / "pipeline.py"),
+    trust_remote_code=True,
+    torch_dtype=torch.bfloat16,
+)
+pipe = pipe.to("cuda")
+image = pipe(class_labels=[207], num_inference_steps=250).images[0]
+```
+"""
+    with open(output_dir / "README.md", "w", encoding="utf-8") as handle:
+        handle.write(readme)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Convert PAE/LightningDiT checkpoints to Diffusers layout.")
     parser.add_argument("--dit-checkpoint", required=True, help="LightningDiT .pt/.safetensors checkpoint.")
@@ -133,11 +167,14 @@ def main() -> None:
         "_diffusers_version": "0.30.1",
         "scheduler": ["diffusers", "PAEFlowMatchScheduler"],
         "transformer": ["diffusers", "LightningDiT2DModel"],
-        "vae": ["diffusers", "PAEAutoencoder"],
     }
+    if args.pae_checkpoint:
+        model_index["vae"] = ["diffusers", "PAEAutoencoder"]
     with open(output_dir / "model_index.json", "w", encoding="utf-8") as handle:
         json.dump(model_index, handle, indent=2, sort_keys=True)
         handle.write("\n")
+    _copy_pipeline_file(output_dir)
+    _write_model_readme(output_dir)
 
     if args.pae_checkpoint:
         vae_dir = output_dir / "vae"
