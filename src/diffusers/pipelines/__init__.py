@@ -12,6 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from .pae import PAEPipeline, PAEPipelineOutput
+from .pae import PAEPipeline
 
-__all__ = ['PAEPipeline', 'PAEPipelineOutput']
+__all__ = ["PAEPipeline"]

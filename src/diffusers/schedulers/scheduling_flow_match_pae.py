@@ -12,34 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Copyright 2026 The HuggingFace Team. All rights reserved.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-
 from dataclasses import dataclass
-from typing import Optional, Tuple
 
 import numpy as np
 import torch
 
-try:
-    from diffusers.configuration_utils import ConfigMixin, register_to_config
-    from diffusers.schedulers.scheduling_utils import SchedulerMixin
-    from diffusers.utils import BaseOutput
-except Exception:  # pragma: no cover - importable without an installed diffusers checkout.
-    class BaseOutput(dict):
-        def __post_init__(self):
-            self.update(self.__dict__)
-
-    class ConfigMixin:
-        config_name = "scheduler_config.json"
-
-    class SchedulerMixin:
-        pass
-
-    def register_to_config(init):
-        return init
+from .._upstream import BaseOutput, ConfigMixin, SchedulerMixin, register_to_config
 
 
 @dataclass
@@ -79,8 +57,8 @@ class PAEFlowMatchScheduler(SchedulerMixin, ConfigMixin):
     def set_timesteps(
         self,
         num_inference_steps: int,
-        device: Optional[torch.device] = None,
-        mode: Optional[str] = None,
+        device: torch.device | str | None = None,
+        mode: str | None = None,
     ):
         mode = mode or self.mode
         dtype = self.timesteps.dtype
@@ -145,8 +123,8 @@ class PAEFlowMatchScheduler(SchedulerMixin, ConfigMixin):
         timestep: torch.Tensor,
         sample: torch.Tensor,
         next_timestep: torch.Tensor,
-        image_sizes: Optional[torch.LongTensor] = None,
-        generator: Optional[torch.Generator] = None,
+        image_sizes: torch.LongTensor | None = None,
+        generator: torch.Generator | None = None,
         return_dict: bool = True,
     ) -> PAEFlowMatchSchedulerOutput:
         sample_dtype = sample.dtype
